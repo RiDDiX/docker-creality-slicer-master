@@ -68,6 +68,8 @@ RUN \
     gstreamer1.0-x \
     libgstreamer-plugins-bad1.0 \
     libwebkit2gtk-4.1-0 \
+    tigervnc-scraping-server \
+    tigervnc-tools \
     jq && \
   localedef -i en_GB -f UTF-8 en_GB.UTF-8 && \
   printf "RiDDiX Creality Slicer version: ${VERSION}\nBuild-date: ${BUILD_DATE}" > /build_version && \
@@ -96,5 +98,5 @@ RUN \
   rm -rf /tmp/*
 
 # ports and volumes
-EXPOSE 3001
+EXPOSE 3001 5900
 VOLUME /config

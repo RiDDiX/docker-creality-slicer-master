@@ -11,6 +11,8 @@ services:
       # Web login, set PASSWORD in a .env file next to this file
       - CUSTOM_USER=${CUSTOM_USER:-creality}
       - PASSWORD=${PASSWORD:?set PASSWORD in .env}
+      # Optional VNC access, off while empty (max. 8 characters)
+      - VNC_PASSWORD=${VNC_PASSWORD:-}
       # Intel iGPU settings
       - DRINODE=/dev/dri/renderD128
       - DRI_NODE=/dev/dri/renderD128

@@ -18,6 +18,7 @@
 - **Nvidia GPU Support**: Hardware acceleration through the Nvidia container toolkit
 - **Automatic Restart**: Creality Print is started again when it crashes or is closed
 - **Web-based GUI**: Access Creality Print from any browser via HTTPS
+- **Optional VNC Access**: Use a native VNC client instead of the browser
 
 ## Available Tags
 
@@ -119,6 +120,22 @@ services:
 The application can be accessed at:
 - **HTTPS (recommended)**: https://yourhost:3001/
 - **HTTP**: http://yourhost:3000/
+
+### VNC (Optional)
+
+Set `VNC_PASSWORD` to also reach the desktop with a VNC client on port 5900. Without it, VNC stays off.
+
+```yaml
+    environment:
+      - VNC_PASSWORD=${VNC_PASSWORD:-}
+    ports:
+      - 5900:5900   # not needed with network_mode: host
+```
+
+- The connection is always encrypted, so the client has to support TLS (security type `TLSVnc`), for example [TigerVNC](https://tigervnc.org).
+- VNC only checks the first 8 characters of the password, and TLS does not verify the server. Do not open the port to the internet.
+- The desktop is 1024x768 until a browser changes it. Set `SELKIES_MANUAL_WIDTH` and `SELKIES_MANUAL_HEIGHT` for a fixed size, which then also applies to the browser.
+- There is no sound over VNC.
 
 ## Persistent Storage
 
@@ -250,6 +267,8 @@ shm_size: 4gb
 | `DRI_NODE` | - | GPU render node for VA-API encoding |
 | `CUSTOM_USER` | `abc` | User name for the web login |
 | `PASSWORD` | - | Password for the web login. Without it there is no login |
+| `VNC_PASSWORD` | - | Turns on VNC access with this password (max. 8 characters) |
+| `VNC_PORT` | `5900` | VNC port, e.g. when 5900 is already used with `network_mode: host` |
 | `RESTART_APP` | `true` | Start Creality Print again when it exits |
 | `LC_ALL` | - | Locale (e.g., `de_DE.UTF-8`) |
 
@@ -265,6 +284,7 @@ shm_size: 4gb
 |------|-------------|
 | `3000` | HTTP (requires proxy for full functionality) |
 | `3001` | HTTPS (recommended) |
+| `5900` | VNC, only with `VNC_PASSWORD` |
 
 ## Building Locally
 
@@ -293,6 +313,7 @@ This project is licensed under the GPL-3.0 License - see the [LICENSE](LICENSE) 
 
 ## Versions
 
+- **22.12.26:** - Add optional VNC access
 - **22.12.26:** - Fix crash on start and failing updates, ask for a login password, replace the watchdog with automatic restart, remove the pre-release image
 - **16.01.26:** - Fork: Convert from OrcaSlicer to Creality Print with auto-update feature
 - **15.01.26:** - Add Intel iGPU optimizations, VA-API drivers, stability watchdog, and memory management
