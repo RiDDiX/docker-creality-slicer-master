@@ -91,7 +91,7 @@ RUN \
   sed -i '/ws_async.serve(/,/self.port/s/"0.0.0.0"/"127.0.0.1"/' \
     /lsiopy/lib/python3*/site-packages/selkies/selkies.py
 
-RUN \
+RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN \
   echo "**** install Creality Print from AppImage ****" && \
   creality-autoupdate && \
   cp /opt/crealityprint/CrealityPrint.png /usr/share/selkies/www/icon.png && \

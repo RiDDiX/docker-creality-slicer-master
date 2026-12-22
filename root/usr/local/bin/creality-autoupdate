@@ -16,9 +16,15 @@ fail() {
     exit 1
 }
 
+# GitHub limits anonymous requests per IP, which CI runners share
+AUTH=()
+if [ -n "$GITHUB_TOKEN" ]; then
+    AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
+fi
+
 # A release can hold several builds and variants, and Creality adds builds later
 # under the same tag. Take the newest one for Ubuntu 24.04 with X11.
-read -r NAME URL < <(curl -fsSL --retry 2 --connect-timeout 10 --max-time 30 "$API_URL" | jq -r '
+read -r NAME URL < <(curl -fsSL --retry 2 --connect-timeout 10 --max-time 30 "${AUTH[@]}" "$API_URL" | jq -r '
     [.assets[]
         | select(.name | test("x86_64.*\\.AppImage$"))
         | select(.name | test("wayland|flatpak|beta|ubuntu2[02]04"; "i") | not)]

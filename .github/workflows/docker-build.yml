@@ -75,6 +75,8 @@ jobs:
           build-args: |
             BUILD_DATE=${{ steps.creality_version.outputs.build_date }}
             VERSION=${{ steps.creality_version.outputs.version }}-ls1
+          secrets: |
+            github_token=${{ github.token }}
 
       - name: Check that Creality Print starts
         env:

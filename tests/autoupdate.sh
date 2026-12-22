@@ -11,6 +11,7 @@ mkdir "$WORK/bin"
 cat > "$WORK/bin/curl" <<'EOF'
 #!/bin/bash
 if [[ "$*" == *api.github.com* ]]; then
+    echo "$*" > "$WORK/api_call"
     cat "$WORK/release.json"
     exit
 fi
@@ -51,6 +52,7 @@ check "first install" "$?" 0
 check "picks the newest matching build" "$(cat "$WORK/app/VERSION")" CP-V7.2-x86_64-Release.AppImage
 
 bash "$SCRIPT" > /dev/null
+check "no token by default" "$(grep -c Authorization "$WORK/api_call")" 0
 check "no second download for the same build" "$(wc -l < "$WORK/downloads")" 1
 
 release "$(asset CP-V7.2-x86_64-Release.AppImage 2026-01-02)" \
@@ -74,6 +76,9 @@ mv "$WORK/image.good" "$WORK/image"
 bash "$SCRIPT" > /dev/null
 check "new build in the same release is installed" "$(cat "$WORK/app/VERSION")" CP-V7.2b-x86_64-Release.AppImage
 check "new build replaces the old files" "$(cat "$WORK/app/AppRun")" new
+
+GITHUB_TOKEN=abc bash "$SCRIPT" > /dev/null
+check "token is sent if set" "$(grep -c "Authorization: Bearer abc" "$WORK/api_call")" 1
 
 release
 bash "$SCRIPT" > /dev/null 2>&1
