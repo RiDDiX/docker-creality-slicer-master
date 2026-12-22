@@ -132,7 +132,8 @@ Set `VNC_PASSWORD` to also reach the desktop with a VNC client on port 5900. Wit
       - 5900:5900   # not needed with network_mode: host
 ```
 
-- The connection is always encrypted, so the client has to support TLS (security type `TLSVnc`), for example [TigerVNC](https://tigervnc.org).
+- The connection is encrypted by default, so the client has to support TLS (security type `TLSVnc`), for example [TigerVNC](https://tigervnc.org).
+- For clients without TLS set `VNC_TLS=off`. Everything on the screen and every key press then goes over the network unencrypted, so only use it in a network you trust.
 - VNC only checks the first 8 characters of the password, and TLS does not verify the server. Do not open the port to the internet.
 - The desktop is 1024x768 until a browser changes it. Set `SELKIES_MANUAL_WIDTH` and `SELKIES_MANUAL_HEIGHT` for a fixed size, which then also applies to the browser.
 - There is no sound over VNC.
@@ -268,6 +269,7 @@ shm_size: 4gb
 | `CUSTOM_USER` | `abc` | User name for the web login |
 | `PASSWORD` | - | Password for the web login. Without it there is no login |
 | `VNC_PASSWORD` | - | Turns on VNC access with this password (max. 8 characters) |
+| `VNC_TLS` | `on` | Set to `off` for VNC clients without TLS, the connection is then not encrypted |
 | `VNC_PORT` | `5900` | VNC port, e.g. when 5900 is already used with `network_mode: host` |
 | `RESTART_APP` | `true` | Start Creality Print again when it exits |
 | `LC_ALL` | - | Locale (e.g., `de_DE.UTF-8`) |
