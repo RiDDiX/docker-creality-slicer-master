@@ -5,7 +5,7 @@
 [![GitHub Package](https://img.shields.io/badge/ghcr.io-RiDDiX%2Fdocker--creality--slicer--master-blue?style=for-the-badge&logo=github)](https://github.com/RiDDiX/docker-creality-slicer-master/pkgs/container/docker-creality-slicer-master)
 [![Docker Build](https://img.shields.io/github/actions/workflow/status/RiDDiX/docker-creality-slicer-master/docker-build.yml?style=for-the-badge&logo=github-actions)](https://github.com/RiDDiX/docker-creality-slicer-master/actions)
 
-> **Docker container for [Creality Print](https://github.com/CrealityOfficial/CrealityPrint)** with Intel/Nvidia GPU support, stability improvements, and **automatic updates on every container restart**.
+> **Docker container for [Creality Print](https://github.com/CrealityOfficial/CrealityPrint)** with Intel/Nvidia GPU support and **automatic updates on every container restart**.
 
 [Creality Print](https://github.com/CrealityOfficial/CrealityPrint) is Creality's official slicer for FDM 3D printers. This Docker container provides a web-based GUI to run Creality Print in your browser.
 
@@ -14,24 +14,27 @@
 ## Features
 
 - **Automatic Updates**: Creality Print is automatically updated to the latest version on every container restart
-- **Intel iGPU Optimization**: Pre-installed VA-API drivers, Mesa optimizations, and Intel-specific environment variables
-- **Nvidia GPU Support**: Full support for Nvidia GPUs with hardware acceleration
-- **Stability Watchdog**: Automatic detection and recovery from Creality Print hangs
-- **Memory Management**: Prevents freezes during settings changes
-- **Shader Cache Management**: Automatic cleanup to prevent memory bloat
+- **Intel iGPU Support**: Pre-installed VA-API and Mesa drivers
+- **Nvidia GPU Support**: Hardware acceleration through the Nvidia container toolkit
+- **Automatic Restart**: Creality Print is started again when it crashes or is closed
 - **Web-based GUI**: Access Creality Print from any browser via HTTPS
-- **Pre-Release Support**: Optional access to the latest pre-release versions
 
 ## Available Tags
 
 | Tag | Description |
 |-----|-------------|
 | `latest` | Latest stable Creality Print release (recommended) |
-| `prerelease` | Latest pre-release/beta version (experimental) |
-| `vX.X.X` | Specific stable version (e.g., `v7.0.0`) |
-| `vX.X.X-prerelease` | Specific pre-release version |
+| `vX.X.X` | Image built for this version (e.g., `v7.3.3`). It still updates itself on start |
 
 ## Quick Start
+
+The desktop has a terminal with root rights inside the container, so set a password. For Docker Compose, put it in a file named `.env` next to your `docker-compose.yml` (no spaces in the password):
+
+```bash
+PASSWORD=your-password
+```
+
+The default user name is `creality`. Set `CUSTOM_USER` in the same file to change it.
 
 ### Docker Compose (Recommended)
 
@@ -44,6 +47,8 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Europe/Berlin
+      - CUSTOM_USER=${CUSTOM_USER:-creality}
+      - PASSWORD=${PASSWORD:?set PASSWORD in .env}
       - DRINODE=/dev/dri/renderD128
       - DRI_NODE=/dev/dri/renderD128
     volumes:
@@ -65,6 +70,8 @@ docker run -d \
   -e PUID=1000 \
   -e PGID=1000 \
   -e TZ=Europe/Berlin \
+  -e CUSTOM_USER=creality \
+  -e PASSWORD=your-password \
   -e DRINODE=/dev/dri/renderD128 \
   -e DRI_NODE=/dev/dri/renderD128 \
   -p 3000:3000 \
@@ -87,6 +94,8 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Europe/Berlin
+      - CUSTOM_USER=${CUSTOM_USER:-creality}
+      - PASSWORD=${PASSWORD:?set PASSWORD in .env}
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
     volumes:
@@ -123,53 +132,19 @@ All Creality Print settings, including **printer configurations**, profiles, and
 ├── .local/
 │   └── share/
 │       └── CrealityPrint/ # User data, custom profiles
-├── .cache/               # Shader cache, temporary data
-└── logs/                 # Watchdog and application logs
+└── .cache/               # Shader cache, temporary data
 ```
-
-**Important:** The container creates symlinks from the user's home directory to `/config` on startup. This ensures all settings survive container rebuilds and updates.
-
-If you previously lost printer settings, simply restart the container after this update - future rebuilds will preserve your configuration.
 
 ## Auto-Update Feature
 
 This container automatically checks for and installs the latest Creality Print version **on every container restart**. The update process:
 
-1. Checks the latest release on GitHub
-2. Compares with installed version
-3. Downloads and extracts the new AppImage if an update is available
-4. Creality Print starts with the latest version
+1. Looks up the newest Linux build of the latest release on GitHub
+2. Compares it with the installed build
+3. Downloads and extracts the new AppImage if there is a newer one
+4. Starts Creality Print
 
-No manual intervention required - just restart your container to get updates!
-
-## Pre-Release / Beta Versions
-
-Want to try the latest features before they're officially released? Use the `prerelease` tag:
-
-### Docker Compose (Pre-Release)
-
-```yaml
-services:
-  crealityprint:
-    image: ghcr.io/riddix/docker-creality-slicer-master:prerelease
-    container_name: crealityprint-beta
-    # ... rest of your configuration
-```
-
-### Docker CLI (Pre-Release)
-
-```bash
-docker pull ghcr.io/riddix/docker-creality-slicer-master:prerelease
-```
-
-### Switch Between Stable and Pre-Release
-
-| From | To | Command |
-|------|-----|---------|
-| Stable → Pre-Release | `docker pull ghcr.io/riddix/docker-creality-slicer-master:prerelease` | Then recreate container |
-| Pre-Release → Stable | `docker pull ghcr.io/riddix/docker-creality-slicer-master:latest` | Then recreate container |
-
-> ⚠️ **Warning:** Pre-release versions may contain bugs or incomplete features. Your printer settings are preserved when switching between versions.
+The desktop opens after the update is done. If the update fails, for example without internet access, the installed version starts.
 
 ## Network Configuration for Printer Communication
 
@@ -190,6 +165,8 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Europe/Berlin
+      - CUSTOM_USER=${CUSTOM_USER:-creality}
+      - PASSWORD=${PASSWORD:?set PASSWORD in .env}
       - DRINODE=/dev/dri/renderD128
       - DRI_NODE=/dev/dri/renderD128
     volumes:
@@ -204,50 +181,13 @@ services:
 
 > **Note:** With `network_mode: host`, the container uses the host's network directly. Ports 3000 and 3001 are exposed on the host without explicit mapping.
 
-## Stability Watchdog
+## Automatic Restart
 
-The container includes an intelligent watchdog service that monitors Creality Print and automatically recovers from common issues:
-
-### How it Works
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Watchdog Service                         │
-├─────────────────────────────────────────────────────────────┤
-│  Every 30 seconds:                                          │
-│  ├─ Check if Creality Print process is running              │
-│  ├─ Monitor memory usage (threshold: 80% of available RAM)  │
-│  ├─ Detect UI hangs via X11 window responsiveness           │
-│  └─ Check for zombie/defunct processes                      │
-│                                                             │
-│  On issue detected:                                         │
-│  ├─ Log the issue with timestamp                            │
-│  ├─ Graceful termination attempt (SIGTERM)                  │
-│  ├─ Force kill after 10s timeout (SIGKILL)                  │
-│  └─ Automatic restart of Creality Print                     │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Monitored Conditions
-
-| Condition | Detection | Action |
-|-----------|-----------|--------|
-| **Process Crash** | Process not found | Restart immediately |
-| **Memory Leak** | RAM usage > 80% | Graceful restart |
-| **UI Freeze** | X11 window unresponsive for 60s | Force restart |
-| **Zombie Process** | Defunct process state | Clean up and restart |
-| **Settings Hang** | Known OpenGL deadlock pattern | Force restart |
-
-### Logs
-
-Watchdog logs are available in the container:
-```bash
-docker exec crealityprint cat /config/logs/watchdog.log
-```
+Creality Print is started again when it crashes or when you close it. Set `RESTART_APP=false` to turn this off.
 
 ## Memory Management
 
-Creality Print (like many Qt/OpenGL applications) can experience memory issues, especially with Intel iGPUs. This container implements several optimizations:
+These defaults can be changed with `-e`.
 
 ### Memory Optimizations
 
@@ -257,14 +197,6 @@ Creality Print (like many Qt/OpenGL applications) can experience memory issues, 
 | **mmap Threshold** | `MALLOC_MMAP_THRESHOLD_=131072` | Uses mmap for smaller allocations (easier to free) |
 | **Shader Cache Limit** | `MESA_SHADER_CACHE_MAX_SIZE=512M` | Prevents unbounded shader cache growth |
 | **Threaded GL Disabled** | `mesa_glthread=false` | Avoids race conditions in GL driver |
-
-### Shader Cache Management
-
-The container automatically manages Mesa's shader cache:
-
-1. **On startup**: Clears corrupted shader cache entries
-2. **During runtime**: Limits cache to 512MB
-3. **On memory pressure**: Watchdog triggers cache cleanup
 
 ### Shared Memory (shm_size)
 
@@ -277,35 +209,16 @@ WebGL and GPU acceleration require sufficient shared memory:
 | `shm_size: 4gb` | Large models, frequent settings changes |
 | `shm_size: 8gb` | Heavy usage, multiple large projects |
 
-### Preventing Common Issues
+**Out of memory crashes:** Increase `shm_size` in docker-compose.yml.
 
-**Freeze when changing settings:**
-- Root cause: OpenGL context recreation deadlock
-- Solution: Watchdog detects and restarts automatically
-
-**Gradual slowdown over time:**
-- Root cause: Memory fragmentation / shader cache bloat
-- Solution: Memory management settings + periodic restart
-
-**Out of memory crashes:**
-- Root cause: Insufficient shared memory
-- Solution: Increase `shm_size` in docker-compose.yml
-
-## Intel iGPU Optimization
-
-This container is optimized for Intel integrated GPUs. The following optimizations are included:
+## Intel iGPU
 
 ### Pre-installed Drivers
 - `intel-media-va-driver` - Modern Intel VA-API driver (iHD)
 - `i965-va-driver` - Legacy Intel VA-API driver
 - Mesa Vulkan and OpenGL drivers
 
-### Environment Variables (Auto-configured)
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MESA_LOADER_DRIVER_OVERRIDE` | `iris` | Use Intel Iris driver |
-| `LIBVA_DRIVER_NAME` | `iHD` | VA-API driver selection |
-| `mesa_glthread` | `false` | Disable threaded GL for stability |
+Mesa and VA-API pick the matching driver for your GPU.
 
 ### Recommended Settings for Intel iGPU
 
@@ -322,8 +235,8 @@ shm_size: 4gb
 
 | Issue | Solution |
 |-------|----------|
-| Creality Print hangs on settings change | The watchdog will auto-restart it. Increase `shm_size` to `4gb` |
-| Older Intel GPU (pre-Skylake) | Add `-e MESA_LOADER_DRIVER_OVERRIDE=i965` |
+| Creality Print hangs on settings change | Increase `shm_size` to `4gb` |
+| Wrong OpenGL driver is used | Add `-e MESA_LOADER_DRIVER_OVERRIDE=<driver>`, e.g. `crocus` for Intel GPUs before Broadwell |
 | Disable GPU acceleration | Add `-e DISABLE_ZINK=true -e DISABLE_DRI3=true` |
 
 ## Environment Variables
@@ -335,8 +248,9 @@ shm_size: 4gb
 | `TZ` | `Etc/UTC` | Timezone |
 | `DRINODE` | - | GPU render node for DRI3 (e.g., `/dev/dri/renderD128`) |
 | `DRI_NODE` | - | GPU render node for VA-API encoding |
-| `CUSTOM_USER` | - | HTTP Basic auth username |
-| `PASSWORD` | - | HTTP Basic auth password |
+| `CUSTOM_USER` | `abc` | User name for the web login |
+| `PASSWORD` | - | Password for the web login. Without it there is no login |
+| `RESTART_APP` | `true` | Start Creality Print again when it exits |
 | `LC_ALL` | - | Locale (e.g., `de_DE.UTF-8`) |
 
 ## Volumes
@@ -357,7 +271,14 @@ shm_size: 4gb
 ```bash
 git clone https://github.com/RiDDiX/docker-creality-slicer-master.git
 cd docker-creality-slicer-master
-docker build -t ghcr.io/riddix/docker-creality-slicer-master:latest .
+docker build -t creality-print:local .
+```
+
+Tests:
+
+```bash
+bash tests/autoupdate.sh
+bash tests/smoke.sh creality-print:local
 ```
 
 ## Credits
@@ -372,6 +293,7 @@ This project is licensed under the GPL-3.0 License - see the [LICENSE](LICENSE) 
 
 ## Versions
 
+- **22.12.26:** - Fix crash on start and failing updates, ask for a login password, replace the watchdog with automatic restart, remove the pre-release image
 - **16.01.26:** - Fork: Convert from OrcaSlicer to Creality Print with auto-update feature
 - **15.01.26:** - Add Intel iGPU optimizations, VA-API drivers, stability watchdog, and memory management
 - **01.01.26:** - Add wayland init

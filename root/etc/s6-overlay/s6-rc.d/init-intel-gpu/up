@@ -1,1 +1,0 @@
-/bin/bash /etc/s6-overlay/s6-rc.d/init-intel-gpu/run

@@ -12,30 +12,22 @@ LABEL maintainer="RiDDiX"
 ENV TITLE="Creality Print" \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     NO_GAMEPAD=true \
-    # Intel iGPU optimizations
-    MESA_LOADER_DRIVER_OVERRIDE=iris \
+    # Let the base image restart the app when it exits
+    RESTART_APP=true \
+    # OpenGL settings
     INTEL_DEBUG=norbc \
     vblank_mode=0 \
     MESA_GL_VERSION_OVERRIDE=4.5 \
     MESA_GLSL_VERSION_OVERRIDE=450 \
-    LIBGL_DRI3_DISABLE=0 \
     # Memory management for OpenGL stability
     MALLOC_TRIM_THRESHOLD_=131072 \
     MALLOC_MMAP_THRESHOLD_=131072 \
     # Reduce Mesa shader cache memory pressure
     MESA_SHADER_CACHE_MAX_SIZE=512M \
-    MESA_SHADER_CACHE_DISABLE=false \
     # Creality Print installation path
     CREALITY_INSTALL_DIR=/opt/crealityprint
 
 RUN \
-  echo "**** add Creality Print icon ****" && \
-  curl -o \
-    /usr/share/selkies/www/icon.png -L \
-    "https://raw.githubusercontent.com/CrealityOfficial/CrealityPrint/main/resources/icons/CrealityPrint.png" || \
-  curl -o \
-    /usr/share/selkies/www/icon.png -L \
-    "https://avatars.githubusercontent.com/u/44064182?s=200&v=4" && \
   echo "**** install Intel iGPU packages ****" && \
   apt-get update && \
   DEBIAN_FRONTEND=noninteractive \
@@ -72,28 +64,11 @@ RUN \
     gstreamer1.0-plugins-good \
     gstreamer1.0-plugins-ugly \
     gstreamer1.0-pulseaudio \
-    gstreamer1.0-qt5 \
     gstreamer1.0-tools \
     gstreamer1.0-x \
     libgstreamer-plugins-bad1.0 \
     libwebkit2gtk-4.1-0 \
-    libwx-perl \
-    jq \
-    fuse \
-    libfuse2 \
-    dos2unix && \
-  echo "**** install initial Creality Print from AppImage ****" && \
-  CREALITY_VERSION=$(curl -sX GET "https://api.github.com/repos/CrealityOfficial/CrealityPrint/releases/latest" \
-    | jq -r '.tag_name') && \
-  DOWNLOAD_URL=$(curl -sX GET "https://api.github.com/repos/CrealityOfficial/CrealityPrint/releases/latest" \
-    | jq -r '.assets[] | select(.name | endswith(".AppImage")) | select(.name | contains("x86_64")) | .browser_download_url') && \
-  echo "Installing Creality Print ${CREALITY_VERSION} from ${DOWNLOAD_URL}" && \
-  cd /tmp && \
-  curl -o /tmp/crealityprint.AppImage -L "${DOWNLOAD_URL}" && \
-  chmod +x /tmp/crealityprint.AppImage && \
-  ./crealityprint.AppImage --appimage-extract && \
-  mv squashfs-root /opt/crealityprint && \
-  echo "${CREALITY_VERSION}" > /opt/crealityprint/VERSION && \
+    jq && \
   localedef -i en_GB -f UTF-8 en_GB.UTF-8 && \
   printf "RiDDiX Creality Slicer version: ${VERSION}\nBuild-date: ${BUILD_DATE}" > /build_version && \
   echo "**** cleanup ****" && \
@@ -108,22 +83,17 @@ RUN \
 # add local files
 COPY /root /
 
-# fix line endings and make scripts executable
-RUN dos2unix /usr/local/bin/crealityprint-wrapper && \
-    dos2unix /usr/local/bin/creality-autoupdate && \
-    dos2unix /etc/s6-overlay/s6-rc.d/init-intel-gpu/run && \
-    dos2unix /etc/s6-overlay/s6-rc.d/init-creality-update/run && \
-    dos2unix /etc/s6-overlay/s6-rc.d/init-creality-update/up && \
-    dos2unix /etc/s6-overlay/s6-rc.d/init-creality-update/type && \
-    dos2unix /etc/s6-overlay/s6-rc.d/svc-creality-watchdog/run && \
-    dos2unix /etc/s6-overlay/s6-rc.d/svc-creality-watchdog/type && \
-    dos2unix /defaults/autostart && \
-    dos2unix /defaults/autostart_wayland && \
-    chmod +x /usr/local/bin/crealityprint-wrapper && \
-    chmod +x /usr/local/bin/creality-autoupdate && \
-    chmod +x /etc/s6-overlay/s6-rc.d/init-intel-gpu/run && \
-    chmod +x /etc/s6-overlay/s6-rc.d/init-creality-update/run && \
-    chmod +x /etc/s6-overlay/s6-rc.d/svc-creality-watchdog/run
+# The stream port 8082 listens on all interfaces and skips the nginx login,
+# which exposes the desktop with network_mode: host. nginx only needs it on localhost.
+RUN \
+  sed -i '/ws_async.serve(/,/self.port/s/"0.0.0.0"/"127.0.0.1"/' \
+    /lsiopy/lib/python3*/site-packages/selkies/selkies.py
+
+RUN \
+  echo "**** install Creality Print from AppImage ****" && \
+  creality-autoupdate && \
+  cp /opt/crealityprint/CrealityPrint.png /usr/share/selkies/www/icon.png && \
+  rm -rf /tmp/*
 
 # ports and volumes
 EXPOSE 3001
